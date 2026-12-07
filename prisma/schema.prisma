@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  admin
+  pelanggan
+}
+
+enum Kondisi {
+  baik
+  perlu_perawatan
+  rusak
+}
+
+enum Jaminan {
+  KTP
+  KTM
+  SIM
+}
+
+enum StatusSewa {
+  MENUNGGU_KONFIRMASI
+  SEDANG_DISEWA
+  SELESAI
+  DIBATALKAN
+}
+
+model User {
+  id_user      Int         @id @default(autoincrement())
+  nama_lengkap String
+  email        String      @unique
+  password     String
+  no_hp        String?
+  role         Role        @default(pelanggan)
+  created_at   DateTime    @default(now())
+  penyewaan    Penyewaan[]
+
+  @@map("users")
+}
+
+model Peralatan {
+  id_alat          Int               @id @default(autoincrement())
+  nama_alat        String
+  kategori         String
+  harga_sewa_hari  Int
+  stok_total       Int
+  stok_tersedia    Int
+  kondisi          Kondisi           @default(baik)
+  gambar_url       String?
+  detail           DetailPenyewaan[]
+
+  @@map("peralatan")
+}
+
+model Penyewaan {
+  id_sewa              Int               @id @default(autoincrement())
+  id_user              Int
+  user                 User              @relation(fields: [id_user], references: [id_user], onDelete: Restrict)
+  tanggal_sewa         DateTime          @db.Date
+  tanggal_kembali      DateTime          @db.Date
+  tanggal_dikembalikan DateTime?
+  jaminan              Jaminan
+  total_biaya          Int
+  denda                Int               @default(0)
+  status_sewa          StatusSewa        @default(MENUNGGU_KONFIRMASI)
+  created_at           DateTime          @default(now())
+  detail               DetailPenyewaan[]
+
+  @@index([id_user])
+  @@index([status_sewa])
+  @@map("penyewaan")
+}
+
+model DetailPenyewaan {
+  id_detail     Int       @id @default(autoincrement())
+  id_sewa       Int
+  penyewaan     Penyewaan @relation(fields: [id_sewa], references: [id_sewa], onDelete: Cascade)
+  id_alat       Int
+  alat          Peralatan @relation(fields: [id_alat], references: [id_alat], onDelete: Restrict)
+  jumlah_pinjam Int
+  subtotal      Int
+
+  @@index([id_sewa])
+  @@index([id_alat])
+  @@map("detail_penyewaan")
+}
